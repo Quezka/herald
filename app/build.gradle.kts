@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -5,6 +6,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+
+// release signing: env (ci) | `keystore.properties` (local, git-ignored)
+val signing = Properties().apply {
+    rootDir.resolve("keystore.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
+fun secret(name: String): String? = System.getenv(name) ?: signing.getProperty(name)
 
 android {
     namespace = "io.github.quezka.herald"
@@ -15,13 +22,24 @@ android {
         applicationId = "io.github.quezka.herald"
         minSdk = 26
         targetSdk = 36
-        versionCode = 100
+        versionCode = 1
         versionName = "0.1.0"
         // mediapipe jni ~30 MB per abi -> phone + emulator only
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
+    signingConfigs {
+        create("release") {
+            secret("HERALD_KEYSTORE")?.let { store ->
+                storeFile = file(store)
+                storePassword = secret("HERALD_KEYSTORE_PASSWORD")
+                keyAlias = secret("HERALD_KEY_ALIAS") ?: "herald"
+                keyPassword = secret("HERALD_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (secret("HERALD_KEYSTORE") != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

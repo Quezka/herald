@@ -2,13 +2,22 @@
 
 ## what
 android app: ai calls people for user ; local llm ; kotlin + compose ; minSdk `26` ; pkg `io.github.quezka.herald`
-started `2026-12-14` ; git local only ; no github repo yet
+started `2026-12-14` ; github `Quezka/herald` (public, gpl 3) ; remote `origin`
 
 ## build
 `JAVA_HOME=~/.local/share/android-dev/jdk17 ANDROID_HOME=~/.local/share/android-dev/sdk ./gradlew --max-workers=2 assembleDebug testDebugUnitTest`
 gradle `9.6.0` + agp `9.5.3` (built-in kotlin) + kgp `2.4.20` + ksp `2.3.15` ; compileSdk `37` <- appfunctions `1.0.0` need it
 ! one build at a time ; jvm `-Xmx2g` ; laptop 14 GB
 ! no adb install | taps on user phone
+
+## release
+bump `versionName` + `versionCode` @ `app/build.gradle.kts` ; `CHANGELOG.md` `## [x.y.z] - date` (normal english, user-facing)
+tag `vX.Y.Z` -> push tag alone -> ci `.github/workflows/build.yml` -> signed `herald-<v>.apk` + gh release (notes <- changelog)
+! never move pushed tag ; ci fail -> fix + new patch ver
+keystore = `~/.local/share/android-dev/keys/herald-release.jks` ; pw + alias @ `herald-release.txt` same dir (`keystore.properties` format)
+! lose key -> no update of installed copies
+gh secrets: `HERALD_KEYSTORE_B64` `HERALD_KEYSTORE_PASSWORD` `HERALD_KEY_ALIAS`
+local signed build: copy `herald-release.txt` -> `keystore.properties` @ repo root (git-ignored) -> `assembleRelease` -> rm it
 
 ## layers (arch test = `ArchitectureTest`, scans imports)
 `domain/` = pure kotlin: model, ports (`CallAudioChannel`, `PhoneLine`, `LocalLlm`, ...), `ConversationMachine`, `ContactMatcher`, `PromptBuilder`, `RequestParser`
