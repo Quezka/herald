@@ -23,14 +23,24 @@ class MediaPipeLlm(private val context: Context, private val modelPath: String?)
         else -> LlmStatus(LlmBackend.MEDIAPIPE, LlmAvailability.READY, File(modelPath).name)
     }
 
+    /** backend in use: `GPU` | `CPU` ; ? before first call */
+    @Volatile var activeBackend: LlmInference.Backend? = null
+        private set
+
+    // gpu first (pixel 9 mali gpu) ; model !gpu | driver err -> cpu
     private fun engine(): LlmInference = engine ?: synchronized(this) {
-        engine ?: LlmInference.createFromOptions(
-            context,
-            LlmInference.LlmInferenceOptions.builder()
-                .setModelPath(requireNotNull(modelPath) { "no model" })
-                .setMaxTokens(1024)
-                .build(),
-        ).also { engine = it }
+        engine ?: run {
+            val path = requireNotNull(modelPath) { "no model" }
+            fun build(b: LlmInference.Backend) = LlmInference.createFromOptions(
+                context,
+                LlmInference.LlmInferenceOptions.builder()
+                    .setModelPath(path)
+                    .setMaxTokens(1024)
+                    .setPreferredBackend(b)
+                    .build(),
+            ).also { activeBackend = b }
+            runCatching { build(LlmInference.Backend.GPU) }.getOrElse { build(LlmInference.Backend.CPU) }
+        }.also { engine = it }
     }
 
     override suspend fun generate(system: String, prompt: String): String = withContext(Dispatchers.Default) {
