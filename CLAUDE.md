@@ -34,6 +34,8 @@ machine: one event -> one action ; user cmd | remote idle race current step via 
 opener ! disclose ai (eu ai act) ; end token `[FINE]` ; limits `6` turns | `180s` ; `2` silences -> bye
 
 ## risks
+stt service = shared: `checkRecognitionSupport` in call -> err `11` -> deaf ; guard = `coordinator.busy` + new recognizer on `11` (seen pixel 9 2026-12-16)
+ring tone -> fake stt partial + err `7` -> `heardOnError` drops it
 audio = speaker + mic <- android blocks call audio for 3rd-party ; echo | noise
 outgoing offhook != answered -> wait voice | "answered" tap | `40s`
 stt during cell call ? may get silenced mic on some builds -> test on pixel first

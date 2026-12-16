@@ -53,6 +53,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             problem.value = Problem.EMPTY
             return
         }
+        if (services.coordinator.busy) {
+            to.value = request.to; goal.value = request.goal
+            problem.value = Problem.BUSY
+            return
+        }
         viewModelScope.launch {
             // no pack = ai deaf -> no dial
             val pack = services.speech.status(services.settings.current().language)
@@ -105,7 +110,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { services.settings.update(change); refreshLlm(); refreshSpeech() }
     }
 
+    /** ! never in call: pack check stops shared stt service -> live call goes deaf */
     fun refreshSpeech() {
+        if (services.coordinator.busy) return
         viewModelScope.launch {
             val s = services.speech.status(services.settings.current().language)
             speech.value = s
@@ -120,6 +127,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             repeat(60) {
                 if (speech.value != SpeechPackStatus.DOWNLOADING) return@launch
                 delay(5_000)
+                if (services.coordinator.busy) return@repeat
                 if (services.speech.status(services.settings.current().language) == SpeechPackStatus.READY) { refreshSpeech(); return@launch }
             }
             refreshSpeech()

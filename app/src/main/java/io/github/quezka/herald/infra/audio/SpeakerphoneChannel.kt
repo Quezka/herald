@@ -142,8 +142,9 @@ class SpeakerphoneChannel(private val context: Context) : CallAudioChannel {
                             onDevice = false
                             main.post { if (recognizer === r) { r.destroy(); recognizer = SpeechRecognizer.createSpeechRecognizer(context) } }
                         }
-                        // no match | speech timeout = silence ; keep partial if any
-                        if (cont.isActive) cont.resume(partial)
+                        // 11 = service died -> this recognizer never works again
+                        if (error == ERROR_SERVER_DISCONNECTED) main.post { if (recognizer === r) { r.destroy(); recognizer = newRecognizer() } }
+                        if (cont.isActive) cont.resume(heardOnError(error, partial))
                     }
                 })
                 r.startListening(recognizerIntent())
@@ -179,7 +180,15 @@ class SpeakerphoneChannel(private val context: Context) : CallAudioChannel {
 
     private companion object {
         // = `SpeechRecognizer.ERROR_*` (api 31)
+        const val ERROR_SERVER_DISCONNECTED = 11
         const val ERROR_LANGUAGE_NOT_SUPPORTED = 12
         const val ERROR_LANGUAGE_UNAVAILABLE = 13
     }
 }
+
+/**
+ * stt err -> text heard | null = silence
+ * no match: drop partial <- ring tone gives fake partial -> opener spoken before pickup
+ * other err: keep partial
+ */
+internal fun heardOnError(error: Int, partial: String?): String? = if (error == SpeechRecognizer.ERROR_NO_MATCH) null else partial

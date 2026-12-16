@@ -4,6 +4,8 @@
 
 - **Calls no longer end as "no answer" right after dialling:** Herald could mistake the start of a call for its end and go silent.
 - **Waits while the phone rings:** Herald starts talking when it hears a voice. If it doesn't notice that they picked up, tap the new **They answered** button.
+- **No longer talks over the ringing tone:** Herald could take the ringing for a voice and start its introduction before anyone picked up.
+- **Keeps listening for the whole call:** turning the phone or coming back to Herald during a call could leave it unable to hear the other person.
 - **Understands the other person even if your phone is in another language:** Herald now checks that the offline speech data for the call language is on the phone, and downloads it for you if it isn't.
 
 ## [0.1.1] - 2026-12-16
