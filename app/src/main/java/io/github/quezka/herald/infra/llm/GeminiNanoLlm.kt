@@ -1,5 +1,6 @@
 package io.github.quezka.herald.infra.llm
 
+import android.util.Log
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
@@ -23,7 +24,8 @@ class GeminiNanoLlm : LocalLlm {
 
     override suspend fun status(): LlmStatus {
         val s = runCatching { model.checkStatus() }.getOrElse {
-            return LlmStatus(LlmBackend.GEMINI_NANO, LlmAvailability.UNAVAILABLE, it.message.orEmpty())
+            Log.w("Herald", "gemini nano status failed", it)
+            return LlmStatus(LlmBackend.GEMINI_NANO, LlmAvailability.UNAVAILABLE, it.message?.takeIf(String::isNotBlank) ?: it.javaClass.simpleName)
         }
         val a = when (s) {
             FeatureStatus.AVAILABLE -> LlmAvailability.READY
