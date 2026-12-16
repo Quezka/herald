@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.quezka.herald"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
         // mediapipe jni ~30 MB per abi -> phone + emulator only
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }

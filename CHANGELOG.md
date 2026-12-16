@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.1] - 2026-12-16
+
+- **Gemini Nano works on supported phones:** Settings said it wasn't available even on phones that support it, such as the Pixel 9. If it still can't start, Settings now shows the reason.
+
 ## [0.1.0] - 2026-12-14
 
 First release.
