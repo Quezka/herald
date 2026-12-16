@@ -35,7 +35,7 @@ opener ! disclose ai (eu ai act) ; end token `[FINE]` ; limits `6` turns | `180s
 
 ## risks
 audio = speaker + mic <- android blocks call audio for 3rd-party ; echo | noise
-outgoing offhook != answered -> wait voice | `8s`
+outgoing offhook != answered -> wait voice | "answered" tap | `40s`
 stt during cell call ? may get silenced mic on some builds -> test on pixel first
 mic fgs !start from background -> gemini path w/ confirm off may fail ; confirm on = safe
 gemini link detail: `docs/agents/gemini.md`

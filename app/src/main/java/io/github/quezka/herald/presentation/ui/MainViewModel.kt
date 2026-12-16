@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.quezka.herald.application.HeraldServicesOwner
 import io.github.quezka.herald.application.Intake
 import io.github.quezka.herald.application.LiveCall
+import io.github.quezka.herald.application.SpeechPackStatus
 import io.github.quezka.herald.domain.CallRecord
 import io.github.quezka.herald.domain.CallRequest
 import io.github.quezka.herald.domain.CallTarget
@@ -13,6 +14,7 @@ import io.github.quezka.herald.domain.LlmStatus
 import io.github.quezka.herald.domain.Resolution
 import io.github.quezka.herald.domain.ResolvedCall
 import io.github.quezka.herald.domain.Settings
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +26,7 @@ sealed interface Prompt {
     data class Confirm(val call: ResolvedCall) : Prompt
 }
 
-enum class Problem { NOT_FOUND, EMPTY, BUSY, NO_PERMISSION }
+enum class Problem { NOT_FOUND, EMPTY, BUSY, NO_PERMISSION, NO_SPEECH }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val services = (app as HeraldServicesOwner).services
@@ -34,6 +36,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val prompt = MutableStateFlow<Prompt?>(null)
     val problem = MutableStateFlow<Problem?>(null)
     val llmStatus = MutableStateFlow<List<LlmStatus>>(emptyList())
+    val speech = MutableStateFlow(SpeechPackStatus.UNKNOWN)
     val busyNote = MutableStateFlow<String?>(null)
     /** history detail to open (from notification) */
     val openRecord = MutableStateFlow<Long?>(null)
@@ -51,6 +54,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         viewModelScope.launch {
+            // no pack = ai deaf -> no dial
+            val pack = services.speech.status(services.settings.current().language)
+            speech.value = pack
+            if (pack == SpeechPackStatus.MISSING || pack == SpeechPackStatus.DOWNLOADING) {
+                to.value = request.to; goal.value = request.goal
+                problem.value = Problem.NO_SPEECH
+                return@launch
+            }
             when (val r = services.resolve(request.to)) {
                 is Resolution.Found -> confirmOrStart(ResolvedCall(r.target, request.goal))
                 is Resolution.Ambiguous -> prompt.value = Prompt.Pick(request.goal, r.options)
@@ -86,11 +97,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun noPermission() { problem.value = Problem.NO_PERMISSION }
 
     fun takeOver() = services.coordinator.takeOver()
+    fun answered() = services.coordinator.answered()
     fun hangUp() = services.coordinator.hangUp()
     fun closeLive() = services.coordinator.dismiss()
 
     fun updateSettings(change: (Settings) -> Settings) {
-        viewModelScope.launch { services.settings.update(change); refreshLlm() }
+        viewModelScope.launch { services.settings.update(change); refreshLlm(); refreshSpeech() }
+    }
+
+    fun refreshSpeech() {
+        viewModelScope.launch {
+            val s = services.speech.status(services.settings.current().language)
+            speech.value = s
+            if (s == SpeechPackStatus.READY && problem.value == Problem.NO_SPEECH) problem.value = null
+        }
+    }
+
+    fun downloadSpeech() {
+        viewModelScope.launch {
+            services.speech.download(services.settings.current().language).collect { speech.value = it }
+            // scheduled by system: poll ~5 min while app open
+            repeat(60) {
+                if (speech.value != SpeechPackStatus.DOWNLOADING) return@launch
+                delay(5_000)
+                if (services.speech.status(services.settings.current().language) == SpeechPackStatus.READY) { refreshSpeech(); return@launch }
+            }
+            refreshSpeech()
+        }
     }
 
     fun refreshLlm() {

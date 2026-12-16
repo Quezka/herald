@@ -53,6 +53,7 @@ class CallCoordinator(
     val busy: Boolean get() = _live.value?.let { it.outcome == null } ?: false
 
     fun takeOver() { session?.takeOver() }
+    fun answered() { session?.answered() }
     fun hangUp() { session?.hangUp() }
     fun dismiss() { if (!busy) _live.value = null }
 

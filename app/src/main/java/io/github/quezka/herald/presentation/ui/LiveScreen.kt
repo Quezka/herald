@@ -35,7 +35,7 @@ import io.github.quezka.herald.domain.Speaker
 import io.github.quezka.herald.domain.Turn
 
 @Composable
-fun LiveScreen(live: LiveCall, onTakeOver: () -> Unit, onHangUp: () -> Unit, onClose: () -> Unit) {
+fun LiveScreen(live: LiveCall, onAnswered: () -> Unit, onTakeOver: () -> Unit, onHangUp: () -> Unit, onClose: () -> Unit) {
     val ended = live.outcome != null
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp)) {
         Text(live.target.name, style = MaterialTheme.typography.displaySmall)
@@ -59,6 +59,11 @@ fun LiveScreen(live: LiveCall, onTakeOver: () -> Unit, onHangUp: () -> Unit, onC
                 Text(stringResource(R.string.close), style = MaterialTheme.typography.titleMedium)
             }
         } else {
+            if (live.phase == Phase.AWAITING_ANSWER) {
+                Button(onClick = onAnswered, modifier = Modifier.fillMaxWidth().height(76.dp), shape = RoundedCornerShape(38.dp)) {
+                    Text(stringResource(R.string.answered), style = MaterialTheme.typography.titleLarge)
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
                 FilledTonalButton(
                     onClick = onTakeOver, enabled = live.phase != Phase.TAKEN_OVER,

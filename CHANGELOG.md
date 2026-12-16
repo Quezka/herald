@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.2] - 2026-12-16
+
+- **Calls no longer end as "no answer" right after dialling:** Herald could mistake the start of a call for its end and go silent.
+- **Waits while the phone rings:** Herald starts talking when it hears a voice. If it doesn't notice that they picked up, tap the new **They answered** button.
+- **Understands the other person even if your phone is in another language:** Herald now checks that the offline speech data for the call language is on the phone, and downloads it for you if it isn't.
+
 ## [0.1.1] - 2026-12-16
 
 - **Gemini Nano works on supported phones:** Settings said it wasn't available even on phones that support it, such as the Pixel 9. If it still can't start, Settings now shows the reason.

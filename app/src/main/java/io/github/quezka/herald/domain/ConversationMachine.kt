@@ -5,6 +5,8 @@ enum class Phase { AWAITING_ANSWER, OPENING, THINKING, SPEAKING, LISTENING, CLOS
 sealed interface CallEvent {
     /** line offhook -> wait for first voice */
     data object Connected : CallEvent
+    /** user taps "answered" <- app cannot see pickup */
+    data object Answered : CallEvent
     data class Heard(val text: String) : CallEvent
     data object Silence : CallEvent
     data object SpeechDone : CallEvent
@@ -32,7 +34,8 @@ sealed interface CallAction {
 data class Limits(
     val maxTurns: Int = 6,
     val maxDurationMs: Long = 180_000,
-    val answerWaitMs: Long = 8_000,
+    /** from dial, ringing included ; first voice | tap ends it */
+    val answerWaitMs: Long = 40_000,
     val listenMs: Long = 10_000,
     val maxSilences: Int = 2,
 )
@@ -92,8 +95,8 @@ class ConversationMachine(
         return when (phase) {
             Phase.AWAITING_ANSWER -> when (event) {
                 CallEvent.Connected -> CallAction.Listen(limits.answerWaitMs)
-                is CallEvent.Heard, CallEvent.Silence -> {
-                    // "pronto" heard | timeout -> speak anyway
+                is CallEvent.Heard, CallEvent.Silence, CallEvent.Answered -> {
+                    // "pronto" heard | tap | timeout -> speak anyway
                     if (event is CallEvent.Heard && event.text.isNotBlank()) add(Speaker.OTHER, event.text, elapsedMs)
                     phase = Phase.OPENING
                     add(Speaker.AI, opener, elapsedMs)

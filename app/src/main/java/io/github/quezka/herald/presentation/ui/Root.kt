@@ -41,7 +41,7 @@ fun Root(vm: MainViewModel, missingPermissions: Boolean, askPermissions: () -> U
 
     val l = live
     if (l != null) {
-        LiveScreen(l, onTakeOver = vm::takeOver, onHangUp = vm::hangUp, onClose = vm::closeLive)
+        LiveScreen(l, onAnswered = vm::answered, onTakeOver = vm::takeOver, onHangUp = vm::hangUp, onClose = vm::closeLive)
     } else {
         Scaffold(
             bottomBar = {

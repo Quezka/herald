@@ -75,4 +75,11 @@
     <string name="live_notif_title">The assistant is talking to %1$s</string>
     <string name="shortcut_short">New call</string>
     <string name="shortcut_long">Let the assistant call</string>
+    <string name="answered">They answered</string>
+    <string name="speech_title">Speech recognition is missing</string>
+    <string name="speech_body">To understand the person who answers, Herald needs the offline speech data for the call language. It downloads once and everything stays on the phone.</string>
+    <string name="speech_downloading">Downloading. If Android asks you to confirm, accept.</string>
+    <string name="speech_failed">Download failed. Check your connection and try again.</string>
+    <string name="speech_download">Download</string>
+    <string name="problem_speech">Download speech recognition first, above.</string>
 </resources>

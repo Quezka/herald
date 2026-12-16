@@ -88,4 +88,21 @@ class CallSessionTest {
         line.state.value = LineState.IDLE
         job.join()
     }
+
+    @Test fun `answered tap starts opener, late tap changes nothing`() = runTest {
+        val line = FakeLine()
+        val audio = FakeAudio(ArrayDeque(), blockListen = true)
+        val session = CallSession(line, audio, FakeLlm(ArrayDeque(listOf("Arriva tardi."))), clock, Limits(), Language.IT, "A")
+        val job = launch { session.run(call) }
+        testScheduler.advanceUntilIdle()
+        assertTrue(audio.spoken.isEmpty())
+        session.answered()
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, audio.spoken.size)
+        session.answered()
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, audio.spoken.size)
+        session.hangUp()
+        job.join()
+    }
 }

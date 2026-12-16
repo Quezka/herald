@@ -76,4 +76,11 @@
     <string name="live_notif_title">L\'assistente parla con %1$s</string>
     <string name="shortcut_short">Nuova chiamata</string>
     <string name="shortcut_long">Fai chiamare l\'assistente</string>
+    <string name="answered">Ha risposto</string>
+    <string name="speech_title">Manca il riconoscimento vocale</string>
+    <string name="speech_body">Per capire chi risponde, Herald ha bisogno dei dati vocali offline della lingua della chiamata. Si scaricano una volta sola e tutto resta sul telefono.</string>
+    <string name="speech_downloading">Download in corso. Se Android chiede conferma, accetta.</string>
+    <string name="speech_failed">Download non riuscito. Controlla la connessione e riprova.</string>
+    <string name="speech_download">Scarica</string>
+    <string name="problem_speech">Prima scarica il riconoscimento vocale, qui sopra.</string>
 </resources>

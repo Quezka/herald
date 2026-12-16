@@ -43,6 +43,7 @@ class CallSession(
     private val commands = Channel<CallEvent>(Channel.UNLIMITED)
 
     fun takeOver() { commands.trySend(CallEvent.TakeOver) }
+    fun answered() { commands.trySend(CallEvent.Answered) }
     fun hangUp() { commands.trySend(CallEvent.UserHangUp) }
 
     suspend fun run(call: ResolvedCall, offhookTimeoutMs: Long = 60_000): SessionResult = coroutineScope {
@@ -80,10 +81,17 @@ class CallSession(
                     audioOpen = false
                 }
                 val step = async { perform(action, system, machine.transcript) }
-                val event = select {
-                    commands.onReceive { cmd -> step.cancel(); audio.interrupt(); cmd }
-                    step.onAwait { it }
-                }
+                var event: CallEvent
+                do {
+                    event = select {
+                        commands.onReceive { cmd ->
+                            // late "answered" tap: keep step running
+                            if (cmd != CallEvent.Answered || machine.phase == Phase.AWAITING_ANSWER) { step.cancel(); audio.interrupt() }
+                            cmd
+                        }
+                        step.onAwait { it }
+                    }
+                } while (event == CallEvent.Answered && machine.phase != Phase.AWAITING_ANSWER)
                 action = machine.on(event, clock.now() - start)
                 onUpdate(machine.phase, machine.transcript)
             }

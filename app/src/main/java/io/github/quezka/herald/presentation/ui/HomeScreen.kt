@@ -29,12 +29,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.github.quezka.herald.R
+import io.github.quezka.herald.application.SpeechPackStatus
 
 @Composable
 fun HomeScreen(vm: MainViewModel, missingPermissions: Boolean, askPermissions: () -> Unit, openHistory: (Long) -> Unit) {
     val to by vm.to.collectAsState()
     val goal by vm.goal.collectAsState()
     val problem by vm.problem.collectAsState()
+    val speech by vm.speech.collectAsState()
     val history by vm.history.collectAsState()
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
@@ -47,6 +49,26 @@ fun HomeScreen(vm: MainViewModel, missingPermissions: Boolean, askPermissions: (
                 Text(stringResource(R.string.perm_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.perm_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp))
                 FilledTonalButton(onClick = askPermissions, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.perm_grant)) }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
+        if (speech == SpeechPackStatus.MISSING || speech == SpeechPackStatus.DOWNLOADING || speech == SpeechPackStatus.FAILED) {
+            TonalCard {
+                Text(stringResource(R.string.speech_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(
+                        when (speech) {
+                            SpeechPackStatus.DOWNLOADING -> R.string.speech_downloading
+                            SpeechPackStatus.FAILED -> R.string.speech_failed
+                            else -> R.string.speech_body
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp),
+                )
+                if (speech != SpeechPackStatus.DOWNLOADING) {
+                    FilledTonalButton(onClick = vm::downloadSpeech, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.speech_download)) }
+                }
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -78,6 +100,7 @@ fun HomeScreen(vm: MainViewModel, missingPermissions: Boolean, askPermissions: (
                             Problem.NOT_FOUND -> R.string.problem_not_found
                             Problem.EMPTY -> R.string.problem_empty
                             Problem.BUSY -> R.string.problem_busy
+                            Problem.NO_SPEECH -> R.string.problem_speech
                             Problem.NO_PERMISSION -> R.string.problem_permission
                         },
                     ),

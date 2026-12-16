@@ -12,6 +12,7 @@ interface HeraldServices {
     val settings: SettingsStore
     val llms: LlmProvider
     val models: ModelImporter
+    val speech: SpeechPacks
 }
 
 /** `Application` implements this -> presentation finds services w/o infra import */

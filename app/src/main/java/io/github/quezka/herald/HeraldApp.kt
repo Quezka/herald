@@ -7,6 +7,7 @@ import io.github.quezka.herald.application.HeraldServicesOwner
 import io.github.quezka.herald.application.ResolveContact
 import io.github.quezka.herald.application.SubmitCall
 import io.github.quezka.herald.infra.SystemClock
+import io.github.quezka.herald.infra.audio.AndroidSpeechPacks
 import io.github.quezka.herald.infra.audio.SpeakerphoneChannel
 import io.github.quezka.herald.infra.contacts.AndroidContactDirectory
 import io.github.quezka.herald.infra.db.HeraldDatabase
@@ -31,6 +32,7 @@ class HeraldApp : Application(), HeraldServicesOwner {
         override val history = RoomCallHistory(HeraldDatabase.open(app).calls())
         override val llms = AndroidLlmProvider(app)
         override val models = FileModelImporter(app)
+        override val speech = AndroidSpeechPacks(app)
         override val resolve = ResolveContact(AndroidContactDirectory(app))
         override val coordinator = CallCoordinator(
             line = AndroidPhoneLine(app),

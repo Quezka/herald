@@ -12,10 +12,12 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import io.github.quezka.herald.domain.CallAudioChannel
 import io.github.quezka.herald.domain.Language
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -35,6 +37,7 @@ class SpeakerphoneChannel(private val context: Context) : CallAudioChannel {
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
     private var language = Language.IT
+    private var onDevice = false
     private var oldMode: Int? = null
     private var oldSpeaker: Boolean? = null
 
@@ -77,8 +80,10 @@ class SpeakerphoneChannel(private val context: Context) : CallAudioChannel {
 
     private fun newRecognizer(): SpeechRecognizer =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+            onDevice = true
             SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
         } else {
+            onDevice = false
             SpeechRecognizer.createSpeechRecognizer(context)
         }
 
@@ -88,7 +93,7 @@ class SpeakerphoneChannel(private val context: Context) : CallAudioChannel {
         val id = UUID.randomUUID().toString()
         suspendCancellableCoroutine { cont ->
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) {}
+                override fun onStart(utteranceId: String?) { Log.i("Herald", "tts start") }
                 override fun onDone(utteranceId: String?) { if (utteranceId == id && cont.isActive) cont.resume(Unit) }
                 @Deprecated("old api")
                 override fun onError(utteranceId: String?) { if (utteranceId == id && cont.isActive) cont.resume(Unit) }
@@ -106,6 +111,8 @@ class SpeakerphoneChannel(private val context: Context) : CallAudioChannel {
             val left = deadline - System.currentTimeMillis()
             if (left < 800) return null
             listenOnce(left)?.let { return it }
+            // instant err (busy | no mic) -> no tight loop
+            delay(250)
         }
     }
 
@@ -115,8 +122,8 @@ class SpeakerphoneChannel(private val context: Context) : CallAudioChannel {
             suspendCancellableCoroutine { cont ->
                 var partial: String? = null
                 r.setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) {}
-                    override fun onBeginningOfSpeech() {}
+                    override fun onReadyForSpeech(params: Bundle?) { Log.i("Herald", "stt ready") }
+                    override fun onBeginningOfSpeech() { Log.i("Herald", "stt voice") }
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
                     override fun onEndOfSpeech() {}
@@ -129,6 +136,12 @@ class SpeakerphoneChannel(private val context: Context) : CallAudioChannel {
                         if (cont.isActive) cont.resume(best ?: partial)
                     }
                     override fun onError(error: Int) {
+                        Log.i("Herald", "stt error $error")
+                        // 12 | 13 = no language pack -> other recognizer, still offline
+                        if (onDevice && (error == ERROR_LANGUAGE_NOT_SUPPORTED || error == ERROR_LANGUAGE_UNAVAILABLE)) {
+                            onDevice = false
+                            main.post { if (recognizer === r) { r.destroy(); recognizer = SpeechRecognizer.createSpeechRecognizer(context) } }
+                        }
                         // no match | speech timeout = silence ; keep partial if any
                         if (cont.isActive) cont.resume(partial)
                     }
@@ -162,5 +175,11 @@ class SpeakerphoneChannel(private val context: Context) : CallAudioChannel {
         @Suppress("DEPRECATION")
         oldSpeaker?.let { audioManager.isSpeakerphoneOn = it }
         oldMode = null; oldSpeaker = null
+    }
+
+    private companion object {
+        // = `SpeechRecognizer.ERROR_*` (api 31)
+        const val ERROR_LANGUAGE_NOT_SUPPORTED = 12
+        const val ERROR_LANGUAGE_UNAVAILABLE = 13
     }
 }

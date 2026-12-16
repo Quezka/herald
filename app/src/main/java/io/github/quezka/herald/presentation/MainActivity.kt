@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshPermissions()
+        vm.refreshSpeech()
     }
 
     private fun refreshPermissions() {
